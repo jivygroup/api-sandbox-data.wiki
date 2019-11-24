@@ -25,11 +25,9 @@ Within the valid JSON please be aware that:
 
 
 **Sandbox**
-* Navigate to [Scalecube Sandbox](http://scalecube.io/api-sandbox/app/index.html)
-* Click on the Settings button then set Sandbox endpoint `wss://master-ws.genesis.om2.com`, click on the Connect button
-* Enter the message body in text area and click Send.
-* Note: You can import few samples by clicking on Import icon and paste this sample [Json file](https://raw.githubusercontent.com/jivygroup/api-sandbox-data/master/basicTrade) url
- 
+* Navigate to [Sandbox](https://sandbox.exchange.om2.com/)
+* Create a session and start investigate the API 
+
 <details><summary><a name="GeneralSpecs"></a><b>General Specifications</b></summary>
 
 **Request Parameters**  
@@ -232,12 +230,14 @@ Endpoint: `/om2.exchange.orders/placeOrder`
 Parameter|	Type|	Description
 ---|---|---
 brokerOrderId|Long|Unique broker order ID
-userId|	String|	Reference data only which is not being used in the exchange
+userId|	String|	Reference data only which is not being used in the exchange. 20 characters length, [a-z,A-Z,0-9]
 orderType|Enum|Order type Limit or Market
 orderSide|Enum|Order side Buy or Sell
 instrument|String|Instrument identifier
 quantity|Decimal|Order quantity
 price `optional`|Decimal|The price of the Limit order. For Market order this will not be sent.
+timeInForce|Enum|Available options for Limit order:<br>**GTC** - Good Till Cancel (resting on book till cancellation)<br>**GTD** - Good Till Date (at given time (expiryDate) order will be automatically cancelled).<br>Available options for Market order:<br>**FOK** - Fill Or Kill (all or nothing)<br>**IOC** - Immediate Or Cancelled (allows partial fills) <br>
+expiryDate|UTC Time|Required only for GTD orders - expiration date and time in seconds. <br>In case that trading is halted or market is closed at expiry date - the order will be cancelled (even that cancelOrder requests are not allowed). 
 
 **Response Parameters**
 
@@ -251,12 +251,12 @@ orderStatus|String|Order status: Pending
 Code|Message
 ---|---
 1000|`Missing fields: [Fieldname]`
-1001|`Order must contain a positive quantity` or   <br>`Market order must not specify price` or <br>`Limit order must contain a positive price` or<br>`Wrong orderType` or<br>`Wrong side` or<br>`Wrong brokerOrderId`
+1001|`Order must contain a positive quantity` or   <br>`Market order must not specify price` or <br>`Limit order must contain a positive price` or<br>`Wrong orderType` or<br>`Wrong side` or<br>`Wrong brokerOrderId` or<br>`Wrong userId` or<br>`Wrong timeInForce` or<br>`Wrong expiryDate`
 1002|`brokerOrderId is already in use`
 1003|`Market is closed`
 1004|`Instrument trading is not allowed` 
 1005|`Price precision is[PricePrecision]` or<br> `Quantity precision is[QuantityPrecision]`
-1006|`Minimum order quantity is [MinOrderQuantity]` or<br>`Maximum order quantity is [MaxOrderQuantity]`
+1006|`Minimum order quantity is [MinOrderQuantity]` or<br>`Maximum order quantity is [MaxOrderQuantity]` or<br>`Quantity increment is [quantityIncrement]`
 1007|`Invalid session`
 1008|`This apiKey doesn’t have the right permission`
 1009|`Instrument trading is halt`
@@ -279,7 +279,9 @@ Code|Message
 		   "side": "Buy",
 		   "instrument": "BTC",
 		   "quantity": 123,
-		   "price": 100.555
+		   "price": 100.555,
+                   "timeInForce": "GTC",
+
 	}
 }
 ```
@@ -327,7 +329,6 @@ Parameter|	Type|	Description
 orderId `optional`|Long|Exchange Order ID. Not mandatory if `brokerOrderId` was sent
 brokerOrderId `optional`|Long|Broker order ID. Not mandatory if `orderId` was sent
 instrument|String|Instrument identifier
-userId|String|Reference data only which is not being used in the exchange
 
 
 
@@ -360,7 +361,6 @@ Code|Message
         "sid": 1,
         "d":{
                "orderId":3456,
-               "userId": "1",
                "instrument": "BTC"
         }
 }
